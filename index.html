@@ -174,18 +174,17 @@ button:hover{border-color:#ff168c;box-shadow:0 0 22px #ff168c44;transform:transl
 </main>
 <div id="detailModal" class="modal hidden"><div class="dialog detail-dialog"><button class="close" data-close="detailModal">×</button><div id="detailContent"></div></div></div>
 <div id="authModal" class="modal hidden"><div class="dialog"><button class="close" data-close="authModal">×</button><div class="authbox" style="margin:0 auto;border:0;padding:4px">
-<h2 id="authTitle">Вход создателя</h2><p id="authText">Введи пароль, чтобы открыть панель управления.</p>
-<div class="field"><label>Пароль</label><input id="password" type="password" autocomplete="current-password" placeholder="Пароль"></div>
-<div id="confirmWrap" class="field hidden"><label>Повтори пароль</label><input id="password2" type="password" autocomplete="new-password" placeholder="Повтори пароль"></div>
-<div class="error" id="authError"></div><div class="actions"><button id="authSubmit" class="primary">Продолжить</button><button data-close="authModal">Отмена</button></div>
+<h2 id="authTitle">Вход администратора</h2><p id="authText">Войди через аккаунт Supabase, которому выданы права создателя.</p>
+<div class="field"><label>Электронная почта</label><input id="authEmail" type="email" autocomplete="username" placeholder="Твоя почта"></div>
+<div class="field"><label>Пароль Supabase</label><input id="password" type="password" autocomplete="current-password" placeholder="Пароль аккаунта"></div>
+<div class="error" id="authError"></div><div class="actions"><button id="authSubmit" class="primary">Войти</button><button data-close="authModal">Отмена</button></div>
 </div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const DB='ir_creator_data_v3', PASS='ir_creator_pass_hash_v1';
-const FIXED_PASS_HASH='269c7232f531c4045d969e69806605f3ff291939e2c5364a43dec042e407c0f1', PASS_MIGRATION='ir_fixed_pass_migrated_v1';
-if(localStorage.getItem(PASS_MIGRATION)!=='yes'){
-  if(!localStorage.getItem(PASS)) localStorage.setItem(PASS,FIXED_PASS_HASH);
-  localStorage.setItem(PASS_MIGRATION,'yes');
-}
+const SUPABASE_URL="https://repzhiphyobiwtccyjsg.supabase.co";
+const SUPABASE_KEY="sb_publishable_EuWkADaWvg0jT3s9reGBiQ_neY1IYZZ";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const DB='ir_creator_data_v3';
 function loadData(){
   try{
     const value=JSON.parse(localStorage.getItem(DB)||'{"universes":[],"people":[]}');
@@ -196,7 +195,57 @@ let data=loadData(), editingU=null, editingP=null, authMode='login', selectedUni
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=prefix=>prefix+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function save(){localStorage.setItem(DB,JSON.stringify(data));render()}
+
+function rowUniverse(u){
+ return {id:String(u.id),name:u.name,description:u.desc||'',image:u.image||''};
+}
+function rowPerson(p){
+ return {id:String(p.id),name:p.name,description:'',image:p.image||'',universe_id:String(p.universeId),
+  grade:p.grade||'',org:p.org||'',role:p.role||'',cost_type:p.costType||'coins',cost:p.cost||''};
+}
+function fromUniverse(row){return {id:row.id,name:row.name,desc:row.description||'',image:row.image||''};}
+function fromPerson(row){return {id:row.id,name:row.name,universeId:row.universe_id,grade:row.grade||'',image:row.image||'',
+ org:row.org||'',role:row.role||'',costType:row.cost_type||'coins',cost:row.cost||''};}
+async function save(){
+ localStorage.setItem(DB,JSON.stringify(data));
+ try{
+  if(data.universes.length){
+   const {error}=await supabaseClient.from('universes').upsert(data.universes.map(rowUniverse),{onConflict:'id'});
+   if(error)throw error;
+  }
+  if(data.people.length){
+   const {error}=await supabaseClient.from('characters').upsert(data.people.map(rowPerson),{onConflict:'id'});
+   if(error)throw error;
+  }
+  render();
+ }catch(error){
+  console.error('Supabase save error:',error);
+  alert('Не удалось сохранить данные в Supabase: '+(error.message||error));
+  render();
+ }
+}
+async function uploadImage(file,folder){
+ if(!file)return '';
+ let blob=file;
+ let extension=(file.name||'image.jpg').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+ if(typeof file==='string'&&file.startsWith('data:')){
+  const response=await fetch(file);blob=await response.blob();extension=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg');
+ }
+ const path=folder+'/'+uid('img')+'.'+extension;
+ const {error}=await supabaseClient.storage.from('character-images').upload(path,blob,{upsert:false,contentType:blob.type||'image/jpeg'});
+ if(error)throw error;
+ const {data:publicData}=supabaseClient.storage.from('character-images').getPublicUrl(path);
+ return publicData.publicUrl;
+}
+async function loadCloudData(){
+ const [u,p]=await Promise.all([
+  supabaseClient.from('universes').select('*').order('created_at',{ascending:true}),
+  supabaseClient.from('characters').select('*').order('created_at',{ascending:true})
+ ]);
+ if(u.error)throw u.error;if(p.error)throw p.error;
+ data={universes:(u.data||[]).map(fromUniverse),people:(p.data||[]).map(fromPerson)};
+ localStorage.setItem(DB,JSON.stringify(data));
+}
 function fileData(file){
  return new Promise((resolve,reject)=>{
   if(!file){resolve('');return}
@@ -268,35 +317,54 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
  tab(b.dataset.tab);
  if(b.dataset.tab==='p'){$('pName').focus({preventScroll:true})}
 }));
-$('creatorBtn').onclick=()=>{
- if(sessionStorage.irUnlocked==='yes')$('creator').classList.toggle('hidden');
- else openAuth('login');
+const ADMIN_USER_ID='1d400ec3-2dc2-45b6-aaee-4c6795239fc9';
+let adminSession=null;
+function isAdmin(){return !!adminSession && adminSession.user?.id===ADMIN_USER_ID;}
+function openAuth(){
+ $('authModal').classList.remove('hidden');
+ $('authError').textContent='';
+ $('password').value='';
+}
+async function refreshAdminState(){
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ adminSession=session;
+ const allowed=isAdmin();
+ $('creatorBtn').textContent=allowed?'Панель создателя · Выйти':'Режим создателя';
+ if(!allowed)$('creator').classList.add('hidden');
+ return allowed;
+}
+$('creatorBtn').onclick=async()=>{
+ if(await refreshAdminState()){
+  const confirmed=confirm('Выйти из аккаунта администратора? Нажми OK для выхода, Отмена — чтобы остаться.');
+  if(confirmed){await supabaseClient.auth.signOut();await refreshAdminState();}
+  else $('creator').classList.toggle('hidden');
+ }else openAuth();
 };
-function openAuth(mode){
- authMode=mode;$('authModal').classList.remove('hidden');$('authError').textContent='';
- $('password').value='';$('password2').value='';
- $('confirmWrap').classList.toggle('hidden',mode==='login');
- $('authTitle').textContent=mode==='setup'?'Создай пароль создателя':mode==='change'?'Новый пароль создателя':'Вход создателя';
- $('authText').textContent=mode==='setup'?'Задай пароль длиной от 12 символов: нужны заглавные и строчные буквы, цифра и символ. Сохрани его — восстановить пароль автоматически нельзя.':mode==='change'?'Задай новый сложный пароль.':'Введи пароль, чтобы открыть панель управления.';
- $('authSubmit').textContent=mode==='login'?'Войти':'Сохранить пароль';
-}
-async function digest(value){
- if(window.crypto?.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
- let h=0;for(let i=0;i<value.length;i++)h=Math.imul(31,h)+value.charCodeAt(i)|0;return String(h);
-}
 $('authSubmit').onclick=async()=>{
- const password=$('password').value,password2=$('password2').value,stored=localStorage.getItem(PASS);
- if(authMode==='login'){
-  if(await digest(password)===stored){sessionStorage.irUnlocked='yes';close('authModal');$('creator').classList.remove('hidden')}
-  else $('authError').textContent='Неверный пароль.';
-  return;
- }
- if(password.length<12||!/[a-zа-я]/.test(password)||!/[A-ZА-Я]/.test(password)||!/[0-9]/.test(password)||!/[^\w]/.test(password)){
-  $('authError').textContent='Нужно минимум 12 символов: строчная, заглавная буква, цифра и символ.';return;
- }
- if(password!==password2){$('authError').textContent='Пароли не совпадают.';return}
- localStorage.setItem(PASS,await digest(password));close('authModal');sessionStorage.irUnlocked='yes';$('creator').classList.remove('hidden');alert('Пароль сохранён. Не забудь его.');
+ const email=$('authEmail').value.trim().toLowerCase();
+ const password=$('password').value;
+ $('authError').textContent='';
+ if(!email||!password){$('authError').textContent='Введи электронную почту и пароль.';return;}
+ $('authSubmit').disabled=true;
+ try{
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  adminSession=data.session;
+  if(!isAdmin()){
+   await supabaseClient.auth.signOut();adminSession=null;
+   throw new Error('Этот аккаунт не является владельцем Infinite Realms.');
+  }
+  close('authModal');
+  $('creator').classList.remove('hidden');
+  $('creatorBtn').textContent='Панель создателя · Выйти';
+ }catch(error){$('authError').textContent=error.message||'Не удалось войти.';}
+ finally{$('authSubmit').disabled=false;}
 };
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+ adminSession=session;
+ if(!isAdmin())$('creator').classList.add('hidden');
+ $('creatorBtn').textContent=isAdmin()?'Панель создателя · Выйти':'Режим создателя';
+});
 function close(id){$(id).classList.add('hidden')}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(b.dataset.close));
 $('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))close('detailModal')});
@@ -309,7 +377,7 @@ $('saveUniverse').onclick=async()=>{
  try{
   const name=$('uName').value.trim();if(!name){alert('Укажи название вселенной.');return}
   const old=editingU?data.universes.find(u=>u.id===editingU):null;
-  const image=$('uImage').files[0]?await fileData($('uImage').files[0]):(old?.image||'');
+  const image=$('uImage').files[0]?await uploadImage($('uImage').files[0],'universes'):(old?.image||'');
   const item={...(old||{}),id:editingU||uid('u'),name,desc:$('uDesc').value.trim(),image};
   if(editingU)data.universes=data.universes.map(u=>u.id===editingU?item:u);else data.universes.push(item);
   resetU();save();
@@ -332,7 +400,7 @@ $('savePerson').onclick=async()=>{
   if(!name||!universeId){alert('Заполни имя и выбери вселенную.');return}
   const old=editingP?data.people.find(p=>p.id===editingP):null;
   if(!data.universes.some(u=>u.id===universeId)){alert('Выбранная вселенная больше не существует.');return}
-  const image=$('pImage').files[0]?await fileData($('pImage').files[0]):(old?.image||'');
+  const image=$('pImage').files[0]?await uploadImage($('pImage').files[0],'characters'):(old?.image||'');
   const costType=$('pCostType').value;
   const person={...(old||{}),id:editingP||uid('p'),name,universeId,grade:$('pGrade').value,image,
    org:$('pOrg').value.trim(),role:$('pRole').value.trim(),
@@ -348,7 +416,7 @@ function resetP(){
  $('pFormTitle').textContent='Добавить персонажа';$('savePerson').textContent='＋ Добавить персонажа в реестр';$('cancelPerson').classList.add('hidden');
 }
 $('cancelPerson').onclick=resetP;
-$('manageUniverses').onclick=e=>{
+$('manageUniverses').onclick=async e=>{
  const edit=e.target.closest('[data-edit-u]')?.dataset.editU,del=e.target.closest('[data-del-u]')?.dataset.delU;
  if(edit){
   const u=data.universes.find(x=>x.id===edit);if(!u)return;editingU=edit;
@@ -358,10 +426,13 @@ $('manageUniverses').onclick=e=>{
  }
  if(del&&confirm('Удалить вселенную? Персонажи этой вселенной тоже будут удалены.')){
   data.universes=data.universes.filter(x=>x.id!==del);data.people=data.people.filter(p=>p.universeId!==del);
-  if(selectedUniverseId===del)selectedUniverseId=null;save();
+  if(selectedUniverseId===del)selectedUniverseId=null;
+  const {error}=await supabaseClient.from('universes').delete().eq('id',del);
+  if(error){alert('Не удалось удалить вселенную: '+error.message);return}
+  save();
  }
 };
-$('managePeople').onclick=e=>{
+$('managePeople').onclick=async e=>{
  const edit=e.target.closest('[data-edit-p]')?.dataset.editP,del=e.target.closest('[data-del-p]')?.dataset.delP;
  if(edit){
   const p=data.people.find(x=>x.id===edit);if(!p)return;editingP=edit;
@@ -373,7 +444,11 @@ $('managePeople').onclick=e=>{
   $('savePerson').textContent='Сохранить изменения';$('cancelPerson').classList.remove('hidden');
   tab('p');$('creator').scrollIntoView({behavior:'smooth'});
  }
- if(del&&confirm('Удалить персонажа?')){data.people=data.people.filter(x=>x.id!==del);save()}
+ if(del&&confirm('Удалить персонажа?')){
+  const {error}=await supabaseClient.from('characters').delete().eq('id',del);
+  if(error){alert('Не удалось удалить персонажа: '+error.message);return}
+  data.people=data.people.filter(x=>x.id!==del);save();
+ }
 };
 function selectUniverse(id){
  selectedUniverseId=selectedUniverseId===id?null:id;
@@ -405,8 +480,8 @@ function showPerson(personId){
 };
 $('characterGrid').onclick=e=>{const card=e.target.closest('[data-person]');if(card)showPerson(card.dataset.person)};
 $('characterGrid').onkeydown=e=>{const card=e.target.closest('[data-person]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showPerson(card.dataset.person)}};
-$('changePass').onclick=()=>openAuth('change');
-$('lockNow').onclick=()=>{sessionStorage.removeItem('irUnlocked');$('creator').classList.add('hidden')};
+$('changePass').onclick=async()=>{alert('Для смены пароля используй восстановление пароля Supabase Auth.');};
+$('lockNow').onclick=async()=>{await supabaseClient.auth.signOut();adminSession=null;$('creator').classList.add('hidden');await refreshAdminState();};
 $('exportData').onclick=()=>{
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='infinite-realms-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -423,5 +498,18 @@ $('importFile').onchange=async e=>{
  }catch{alert('Файл не удалось прочитать или его структура неверна.')}
  finally{e.target.value=''}
 };
-syncCostMode();render();
+
+syncCostMode();
+render();
+(async()=>{
+ try{
+  await refreshAdminState();
+  await loadCloudData();
+  render();
+ }catch(error){
+  console.error('Supabase load error:',error);
+  alert('Не удалось загрузить данные из Supabase. Проверьте RLS-политики таблиц и bucket character-images: '+(error.message||error));
+ }
+})();
+
 </script></body></html>

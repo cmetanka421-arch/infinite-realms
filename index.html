@@ -451,8 +451,8 @@ const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=prefix=>prefix+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-let data={universes:[],people:[]},loaded=false,session=null,editingU=null,editingP=null,selected=null,view='list';
-try{view=localStorage.getItem('ir_view')||'list'}catch{}
+let data={universes:[],people:[]},loaded=false,session=null,editingU=null,editingP=null,selected=null,view='cards';
+try{view=localStorage.getItem('ir_view2')||'cards'}catch{}
 
 const isAdmin=()=>session?.user?.id===ADMIN_USER_ID;
 const universeOf=p=>data.universes.find(u=>u.id===String(p.universe_id));
@@ -702,7 +702,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(b.datas
 document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m)close(m.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){close('detailModal');close('authModal')}});
 $('search').oninput=$('fStatus').onchange=render;
-$('viewBtn').onclick=()=>{view=view==='list'?'cards':'list';try{localStorage.setItem('ir_view',view)}catch{}render()};
+$('viewBtn').onclick=()=>{view=view==='list'?'cards':'list';try{localStorage.setItem('ir_view2',view)}catch{}render()};
 $('clearUniverse').onclick=()=>{selected=null;render()};
 $('universeGrid').onclick=e=>{
  const card=e.target.closest('[data-universe]');if(!card)return;
@@ -888,6 +888,22 @@ addEventListener('mousemove',e=>{document.documentElement.style.cursor=!busy(e.t
 @keyframes uBreathe{to{scale:1.13}}
 @media(prefers-reduced-motion:reduce){#universeGrid .u-card,#universeGrid .u-card::before,#universeGrid .cover img{animation:none}}
 @media(prefers-reduced-motion:reduce){#universeGrid .u-card::after{animation:none!important}}
+/* телефоны и сенсорные экраны */
+@media(hover:none){
+#universeGrid .u-card::after{opacity:.75;animation:uRun 4s linear infinite}
+#universeGrid .u-count::after{opacity:1;translate:0}
+#universeGrid .u-card:active{scale:.98}
+}
+@media(max-width:760px){
+#universeGrid{grid-template-columns:minmax(0,1fr);gap:20px;padding:12px 0 20px}
+#universeGrid .u-card::before{width:150px;right:-60px;bottom:-65px}
+#universeGrid .u-name{font-size:20px}
+#universeGrid .u-body{padding:12px 8px 16px}
+input,select,textarea{font-size:16px}
+.toolbar button,.tab{min-height:44px}
+.cards .name{overflow-wrap:anywhere}
+}
+@media(max-width:360px){.list.cards{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
 /* наклон порталов за курсором */

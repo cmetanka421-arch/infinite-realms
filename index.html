@@ -189,6 +189,26 @@ input,select,textarea{background:#060c0e}
 @keyframes gone{to{visibility:hidden}}
 @media(max-width:760px){.toolbar select,#viewBtn{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}
+/* Градации */
+.list:not(.cards) .entry{grid-template-columns:76px minmax(0,1fr) 74px 230px 170px}
+.power,.power>span{display:block;min-width:0}
+.power{font-size:12px;color:var(--muted)}
+.cards .entry{grid-template-rows:auto 1fr auto auto}
+.cards .power{grid-column:1/-1;padding:0 12px;order:1}
+.rank{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.rank-now{display:flex;gap:14px;align-items:center}
+.rank-now>b{flex:0 0 auto;white-space:nowrap;font:700 30px var(--head);color:var(--soft);border:1px solid var(--pink);padding:6px 14px}
+.rank-now span{display:block}
+details summary{cursor:pointer;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+tr.cur{background:var(--wine)}
+@media(max-width:760px){
+ .list:not(.cards) .entry{grid-template-columns:64px minmax(0,1fr) auto}
+ .list:not(.cards) .thumb{grid-row:span 3}
+ .list:not(.cards) .power{grid-column:2/-1;order:1}
+ .cards .entry{grid-template-rows:auto auto auto auto auto}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -208,8 +228,8 @@ input,select,textarea{background:#060c0e}
 
 <section id="creator" class="creator hidden">
  <div class="tabs">
-  <button type="button" class="tab active" data-tab="u">Вселенная</button>
-  <button type="button" class="tab" data-tab="p">Создать персонажа</button>
+  <button type="button" class="tab active" data-tab="u">＋ Создать вселенную</button>
+  <button type="button" class="tab" data-tab="p">＋ Создать персонажа</button>
   <button type="button" class="tab" data-tab="manage">Управление</button>
  </div>
  <form id="universeForm">
@@ -230,7 +250,7 @@ input,select,textarea{background:#060c0e}
    <div class="full"><label for="pDesc">Описание</label><textarea id="pDesc"></textarea></div>
    <div><label for="pOrg">Организация</label><input id="pOrg"></div>
    <div><label for="pRole">Должность</label><input id="pRole"></div>
-   <div><label for="pGrade">Градация</label><select id="pGrade"></select></div>
+   <div><label for="pGrade">Градация</label><select id="pGrade"></select><div id="pGradeHint" class="hint"></div></div>
    <div><label for="pCostType">Цена</label><select id="pCostType"><option value="coins">Стоимость в коинах</option><option value="fixed">Фикс убьёт персонажа</option></select></div>
    <div id="costWrap"><label for="pCost">Сколько коинов</label><input id="pCost" type="number" min="0" step="1"></div>
    <div class="full"><label for="pImage">Изображение (JPG, PNG, WEBP, GIF, до 10 МБ)</label><input id="pImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><img id="pPreview" class="preview hidden" alt="Предпросмотр персонажа"><label id="pDropWrap" class="hidden"><input id="pDrop" type="checkbox" style="width:auto"> Убрать изображение</label></div>
@@ -278,7 +298,18 @@ const SUPABASE_URL="https://repzhiphyobiwtccyjsg.supabase.co";
 const SUPABASE_KEY="sb_publishable_EuWkADaWvg0jT3s9reGBiQ_neY1IYZZ";
 const ADMIN_USER_ID='1d400ec3-2dc2-45b6-aaee-4c6795239fc9';
 const BUCKET='character-images';
-const GRADES=['F-','F','E','D-','D','C','B-','B','A-','A','AA+','S','S+','SS+','SSS'];
+const GRADES=['F-','F','E','D-','D','C','B-','B','A-','A','AA+','S','S+','SS','SS+','SSS'];
+// Градация: [характеристики, уровень угрозы]. Варианты с «+» и «-» берут значения своей буквы.
+const RANKS={SSS:[150000,'Сильнейшие'],SS:[100000,'Мировой'],S:[75000,'Континентальный'],A:[50000,'Государственный'],B:[30000,'Субгосударственный'],C:[15000,'Крупный город'],D:[7500,'Небольшой город'],E:[5000,'Деревня городского типа'],F:[2500,'Район']};
+const baseGrade=g=>g==='AA+'?'A':String(g||'').replace(/[+-]+$/,'');
+const rankOf=g=>RANKS[baseGrade(g)];
+const stats=n=>n.toLocaleString('ru-RU')+'+';
+function gradeInfo(g){
+ const r=rankOf(g),base=baseGrade(g);
+ return `<section class="rank">${r?`<div class="rank-now"><b>${esc(g)}</b><div><span>Уровень угрозы: ${r[1]}</span><span>Характеристики: ${stats(r[0])}</span></div></div>`:'<p class="hint">Градация не указана.</p>'}
+  <p class="hint">Градация — это уровень силы персонажа: чем она выше, тем больше характеристик и угроза. Знак «+» у числа означает «столько или больше».${r&&base!==g?` Для ${esc(g)} показаны значения градации ${base}.`:''}</p>
+  <details><summary>Все градации</summary><table><tr><th>Градация</th><th>Характеристики</th><th>Уровень угрозы</th></tr>${Object.entries(RANKS).map(([k,v])=>`<tr${k===base?' class="cur"':''}><td>${k}</td><td>${stats(v[0])}</td><td>${v[1]}</td></tr>`).join('')}</table></details></section>`;
+}
 const IMAGE_TYPES=['image/jpeg','image/png','image/webp','image/gif'];
 const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
 
@@ -336,17 +367,17 @@ function render(){
    <span class="u-count">Записей: ${data.people.filter(p=>String(p.universe_id)===u.id).length}</span></span>
   </button>`).join('')||'<div class="empty">Пока нет ни одной вселенной.</div>';
  const q=$('search').value.trim().toLowerCase(),status=$('fStatus').value;
- const shown=data.people.map((p,i)=>[p,i+1]).filter(([p])=>
+ const shown=data.people.filter(p=>
   (!selected||String(p.universe_id)===selected)&&
   (!status||(status==='fixed')===isFixed(p))&&
   [p.name,universeOf(p)?.name,p.org,p.role,p.grade].join(' ').toLowerCase().includes(q));
  $('characterList').className='list'+(view==='cards'?' cards':'');
- $('characterList').innerHTML=shown.map(([p,n])=>`
+ $('characterList').innerHTML=shown.map(p=>`
   <button type="button" class="entry${isFixed(p)?' fix':''}" data-person="${esc(p.id)}">
-   <span class="num">${String(n).padStart(3,'0')}</span>
    <span class="thumb">${picture(p.image,p.name)}</span>
    <span class="who"><span class="name">${esc(p.name)}</span><span class="meta">${esc([universeOf(p)?.name||'Без вселенной',p.org,p.role].filter(Boolean).join(' · '))}</span></span>
-   <span class="grade">${esc(p.grade||'—')}</span>${verdict(p)}
+   <span class="grade">${esc(p.grade||'—')}</span>
+   <span class="power">${rankOf(p.grade)?`<span>Угроза: ${rankOf(p.grade)[1]}</span><span>${stats(rankOf(p.grade)[0])} характеристик</span>`:''}</span>${verdict(p)}
   </button>`).join('')||`<div class="empty">${data.people.length?'Такой записи в реестре нет. Проверь написание имени и фильтры.':'Реестр пока пуст.'}</div>`;
  $('viewBtn').textContent=view==='list'?'Карточками':'Списком';
  $('clearUniverse').classList.toggle('hidden',!selected);
@@ -463,7 +494,7 @@ function syncCost(){
  $('costWrap').classList.toggle('hidden',fixed);$('pCost').disabled=fixed;
 }
 function resetP(){
- editingP=null;$('personForm').reset();syncCost();showPreview('p');$('pDropWrap').classList.add('hidden');
+ editingP=null;$('personForm').reset();syncCost();gradeHint();showPreview('p');$('pDropWrap').classList.add('hidden');
  $('pTitle').textContent='Создать персонажа';$('savePerson').textContent='Добавить в реестр';$('cancelPerson').classList.add('hidden');
 }
 
@@ -495,7 +526,7 @@ function startEdit(kind,id){
   $('pName').value=p.name||'';$('pUniverse').value=p.universe_id||'';$('pDesc').value=p.description||'';
   $('pOrg').value=p.org||'';$('pRole').value=p.role||'';
   if(p.grade&&!GRADES.includes(p.grade))$('pGrade').add(new Option(p.grade));
-  $('pGrade').value=p.grade||GRADES[0];$('pCostType').value=p.cost_type||'coins';$('pCost').value=p.cost??'';syncCost();
+  $('pGrade').value=p.grade||GRADES[0];$('pCostType').value=p.cost_type||'coins';$('pCost').value=p.cost??'';syncCost();gradeHint();
   showPreview('p',p.image);$('pDropWrap').classList.toggle('hidden',!p.image);
   $('pTitle').textContent='Изменить персонажа';$('savePerson').textContent='Сохранить';$('cancelPerson').classList.remove('hidden');
  }
@@ -532,14 +563,16 @@ $('characterList').onclick=e=>{
  const p=data.people.find(x=>x.id===card.dataset.person);if(!p)return;
  const field=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:'';
  $('detailContent').innerHTML=`<div class="detail"><div class="thumb">${picture(p.image,p.name)}</div><div class="info">
-  <div class="brand">ЗАПИСЬ № ${String(data.people.indexOf(p)+1).padStart(3,'0')}</div><h2>${esc(p.name)}</h2>
+  <h2>${esc(p.name)}</h2>
   <div class="hint">${esc(universeOf(p)?.name||'Без вселенной')}</div>${verdict(p,'fixv')}
-  <dl>${field('Градация',p.grade)}${field('Организация',p.org)}${field('Должность',p.role)}${field('Описание',p.description)}</dl></div></div>`;
+  ${gradeInfo(p.grade)}<dl>${field('Организация',p.org)}${field('Должность',p.role)}${field('Описание',p.description)}</dl></div></div>`;
  $('detailModal').classList.remove('hidden');
 };
 $('cancelUniverse').onclick=resetU;
 $('cancelPerson').onclick=resetP;
 $('pCostType').onchange=syncCost;
+function gradeHint(){const r=rankOf($('pGrade').value);$('pGradeHint').textContent=r?`Угроза: ${r[1]} · ${stats(r[0])} характеристик`:''}
+$('pGrade').onchange=gradeHint;
 $('retry').onclick=loadData;
 
 /* Резервная копия (формат совместим со старой) */
@@ -601,7 +634,7 @@ $('authForm').onsubmit=async e=>{
 
 $('intro').onclick=()=>$('intro').remove();
 GRADES.forEach(g=>$('pGrade').add(new Option(g)));
-setupPreview('u');setupPreview('p');syncCost();
+setupPreview('u');setupPreview('p');syncCost();gradeHint();
 sb?.auth.onAuthStateChange((_e,s)=>applySession(s));
 loadData();
 </script>

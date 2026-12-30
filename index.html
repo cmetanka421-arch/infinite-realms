@@ -348,7 +348,7 @@ addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);div
 </div>
 <div id="intro" aria-hidden="true"><i></i><i></i><div class="it"><b>Infinite</b><span></span><b>Realms</b></div></div>
 <header class="cover1">
- <nav class="nav"><a class="logo" href="#">INFINITE <em>REALMS</em></a><span><a href="#universes">Вселенные</a><a class="nav-on" href="#registry">Реестр</a></span></nav>
+ <nav class="nav"><a class="logo" href="#">INFINITE <em>REALMS</em></a><span><a href="#universes">Вселенные</a><a class="nav-on" href="#registry">Реестр</a><button id="fsBtn" type="button" title="Во весь экран" aria-label="Во весь экран">⛶</button></span></nav>
  <div class="stage">
   <div class="lead">
    <h1>Запрещённые <em>персонажи</em></h1>
@@ -840,9 +840,11 @@ b.style.cssText=`position:fixed;left:${Math.random()*Math.max(0,innerWidth-d)}px
 document.body.append(b);
 const a=b.animate([{transform:'translate(0,0)'},{transform:'translate(30px,-35vh)'},{transform:`translate(-20px,calc(-100vh - ${d}px))`}],{duration:16000,easing:'linear',fill:'forwards'});
 a.onfinish=()=>b.remove();
-(function clip(){if(!b.isConnected)return;b.style.clipPath=`inset(${Math.max(0,surface()-b.getBoundingClientRect().top)}px 0 0 0)`;requestAnimationFrame(clip)})()}
+(function fade(){if(!b.isConnected)return;
+const edge=Math.max(surface(),document.querySelector('header.cover1>.nav').getBoundingClientRect().bottom,0);
+b.style.opacity=Math.max(0,Math.min(1,(b.getBoundingClientRect().top-edge)/(innerHeight*.3)));requestAnimationFrame(fade)})()}
 function surface(){const r=pond.getBoundingClientRect();return r.bottom-r.height*.15}
-function giantAt(x,y){const b=document.getElementById('giant');if(!b||y<surface())return null;
+function giantAt(x,y){const b=document.getElementById('giant');if(!b||y<surface()||b.style.opacity<.15)return null;
 const r=b.getBoundingClientRect();return Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<r.width/2?b:null}
 setInterval(giant,60000);
 function catAt(x,y){const r=pond.getBoundingClientRect(),m=matchMedia('(max-width:760px)').matches;
@@ -1164,5 +1166,37 @@ header.cover1>.nav{min-height:calc(114px + env(safe-area-inset-top,0px));padding
 .nav>span a:hover,.nav>span a:focus-visible{transform:scale(1.18);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:8px;text-decoration-color:var(--pink)}
 main{--panel:#041825;--panel2:#0b2c3c}
 main input,main select,main .toolbar button,main .u-card,main .entry,main .status{background-color:#041825}</style>
+<style>
+#fsBtn{margin-left:16px;width:34px;height:34px;padding:0;vertical-align:middle;background:none;border:1px solid currentColor;color:inherit;font-size:18px;line-height:1;cursor:pointer}
+@media (hover:hover) and (pointer:fine){
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+#sbar{position:fixed;top:0;right:0;bottom:0;width:14px;z-index:1000;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s}
+#sbar.on{opacity:1;pointer-events:auto}
+#sbar i{position:absolute;left:3px;width:8px;border-radius:4px;background:#d9f6ffaa;cursor:grab;touch-action:none}
+}
+</style>
+<div id="sbar" aria-hidden="true"><i></i></div>
+<script>(()=>{
+const d=document.documentElement,fs=document.getElementById('fsBtn'),bar=document.getElementById('sbar'),thumb=bar.firstChild;
+if(!document.fullscreenEnabled)fs.hidden=true;
+fs.onclick=()=>{(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen()).catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement,t=on?'Выйти из полного экрана':'Во весь экран';
+fs.textContent=on?'✕':'⛶';fs.title=t;fs.setAttribute('aria-label',t)});
+if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+let drag=null,near=false;
+const max=()=>d.scrollHeight-innerHeight,size=()=>Math.max(40,innerHeight*innerHeight/d.scrollHeight);
+function place(){const h=size();thumb.style.height=h+'px';thumb.style.top=(max()>0?scrollY/max()*(innerHeight-h):0)+'px'}
+function show(){place();bar.classList.toggle('on',(near||drag!==null)&&max()>0)}
+addEventListener('pointermove',e=>{near=e.clientX>=d.clientWidth-30;
+if(drag!==null)scrollTo({top:(e.clientY-drag)/(innerHeight-size())*max(),behavior:'instant'});show()});
+addEventListener('scroll',show,{passive:true});
+d.addEventListener('mouseleave',()=>{near=false;show()});
+bar.addEventListener('pointerdown',e=>{e.preventDefault();
+if(e.target===thumb){drag=e.clientY-thumb.offsetTop;thumb.setPointerCapture(e.pointerId)}
+else scrollTo({top:(e.clientY-size()/2)/(innerHeight-size())*max(),behavior:'smooth'})});
+bar.addEventListener('click',e=>e.stopPropagation());
+const stop=()=>{drag=null;show()};
+addEventListener('pointerup',stop);addEventListener('pointercancel',stop);
+})();</script>
 </body>
 </html>

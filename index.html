@@ -1147,5 +1147,16 @@ header.cover1{padding-top:88px}
 <script>(()=>{const L=[...document.querySelectorAll('.tb-links a')];let w=false;
 const mark=()=>{w=false;let c='';for(const a of L){const e=document.querySelector(a.getAttribute('href'));if(e&&e.getBoundingClientRect().top<innerHeight*.4)c=a.hash}L.forEach(a=>a.classList.toggle('on',a.hash===c))};
 addEventListener('scroll',()=>{if(!w){w=true;requestAnimationFrame(mark)}},{passive:true});mark()})();</script>
+<style id="topbar-line">
+/* верхняя плашка: прозрачная с тонкой линией, при прокрутке темнеет */
+.topbar{height:calc(68px + env(safe-area-inset-top,0px));box-sizing:border-box;background:transparent;border:0;transition:background-color .25s}
+.topbar.scrolled{background:#070d10f2}
+.topbar::after{content:"";position:absolute;bottom:0;left:max(16px,calc((100% - 1180px)/2));right:max(16px,calc((100% - 1180px)/2));height:1px;background:#aeb6c340}
+.ir-player{height:46px;top:calc(env(safe-area-inset-top,0px) + 11px);right:max(16px,calc((100% - 1180px)/2));clip-path:none;border:1px solid #5fc08a99;background:#070d10d9}
+.ir-player::before,.ir-player::after{display:none}
+@media(max-width:900px){.topbar{height:calc(112px + env(safe-area-inset-top,0px));padding-bottom:60px}
+.ir-player{right:auto;top:calc(env(safe-area-inset-top,0px) + 56px)}}
+</style>
+<script>(()=>{const b=document.querySelector('.topbar');const f=()=>b.classList.toggle('scrolled',scrollY>10);addEventListener('scroll',f,{passive:true});f()})();</script>
 </body>
 </html>

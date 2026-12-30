@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src data: blob:; connect-src 'self' data: blob: https://repzhiphyobiwtccyjsg.supabase.co wss://repzhiphyobiwtccyjsg.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#05090b">
 <title>Infinite Realms — Запрещённые персонажи</title>
@@ -351,7 +353,7 @@ addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);div
   <div class="lead">
    <h1>Запрещённые <em>персонажи</em></h1>
    <p class="motto">Проверь персонажа перед тем, как брать его на сервере.</p>
-   <div class="account"><a class="go cut" href="#registry">Открыть реестр <i>↘</i></a><a class="to-universes cut" href="#universes">Вселенные <i>→</i></a><button id="creatorBtn" class="cut" type="button">Режим создателя <i>→</i></button><button id="logoutBtn" type="button" class="cut hidden">Выйти</button></div>
+   <div class="account"><a class="go cut" href="#registry">Открыть реестр <i>↘</i></a><a class="to-universes cut" href="#universes">Вселенные <i>→</i></a><button id="logoutBtn" type="button" class="cut hidden">Выйти</button></div>
   </div>
  </div>
 </header>
@@ -419,7 +421,7 @@ addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);div
   <div class="actions"><button id="authSubmit" class="primary">Войти</button><button type="button" data-close="authModal">Отмена</button></div>
  </form>
 </div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
 <script>const SUPABASE_URL="https://repzhiphyobiwtccyjsg.supabase.co";
 const SUPABASE_KEY="sb_publishable_EuWkADaWvg0jT3s9reGBiQ_neY1IYZZ";
 const ADMIN_USER_ID='1d400ec3-2dc2-45b6-aaee-4c6795239fc9';
@@ -749,14 +751,19 @@ finally{e.target.value='';await loadData()}
 };
 function applySession(s){
 session=s;
-$('creatorBtn').innerHTML=(isAdmin()?'Панель создателя':'Режим создателя')+' <i>→</i>';
 $('logoutBtn').classList.toggle('hidden',!isAdmin());
 if(!isAdmin())$('creator').classList.add('hidden');
 }
-$('creatorBtn').onclick=()=>{
-if(isAdmin())return $('creator').classList.toggle('hidden');
+function openCreator(){
+if(self!==top)return;
+if(isAdmin()){if(!$('creator').classList.toggle('hidden'))$('creator').scrollIntoView({behavior:'smooth'});return}
 $('authError').textContent='';$('password').value='';$('authModal').classList.remove('hidden');$('authEmail').focus();
-};
+}
+document.addEventListener('keydown',e=>{
+if(!e.ctrlKey||e.altKey||e.shiftKey||e.metaKey||e.code!=='KeyH')return;
+e.preventDefault();
+if(!e.repeat)openCreator();
+});
 $('logoutBtn').onclick=async()=>{
 const {error}=await sb.auth.signOut();
 if(error)return toast(explain(error),true);

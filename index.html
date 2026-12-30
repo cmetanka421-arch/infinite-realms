@@ -887,10 +887,8 @@ addEventListener('mousemove',e=>{document.documentElement.style.cursor=!busy(e.t
 #universeGrid .u-body{padding:16px 10px 20px;text-align:left}
 #universeGrid .u-name{font-family:Cinzel,IntroSerif,Georgia,serif;font-size:23px;text-transform:none}
 #universeGrid .u-count{margin-top:12px;color:#8ff5e8}
-#universeGrid .u-count::after{content:"Открыть записи";display:block;margin-top:6px;color:#f4eff1;opacity:0;translate:0 8px;transition:.3s}
 #universeGrid .u-card:hover .u-count::after,#universeGrid .u-card:focus-visible .u-count::after{opacity:1;translate:0}
 #universeGrid .u-card[aria-pressed=true]{border:2px solid #2ee6d0;box-shadow:0 0 14px #2ee6d040}
-#universeGrid .u-card[aria-pressed=true] .u-count::after{content:"Показать все записи";opacity:1;translate:0}
 @keyframes uFloat{50%{translate:0 -12px}}
 @keyframes uSpin{to{rotate:360deg}}
 @keyframes uBreathe{to{scale:1.13}}

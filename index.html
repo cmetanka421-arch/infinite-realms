@@ -350,7 +350,7 @@ addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);div
   <div class="lead">
    <h1>Запрещённые <em>персонажи</em></h1>
    <p class="motto">Проверь персонажа перед тем, как брать его на сервере.</p>
-   <div class="account"><a class="go cut" href="#registry">Открыть реестр <i>↘</i></a><button id="creatorBtn" class="cut" type="button">Режим создателя</button><button id="logoutBtn" type="button" class="cut hidden">Выйти</button></div>
+   <div class="account"><a class="go cut" href="#registry">Открыть реестр <i>↘</i></a><a class="to-universes cut" href="#universes">Вселенные</a><button id="creatorBtn" class="cut" type="button">Режим создателя</button><button id="logoutBtn" type="button" class="cut hidden">Выйти</button></div>
   </div>
  </div>
 </header>
@@ -1116,5 +1116,5 @@ let i=0;setInterval(()=>{if(document.hidden||pond.getBoundingClientRect().bottom
 #universeGrid .u-card .u-count b{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:4.6cqw;font-variant-numeric:lining-nums}
 #universeGrid .u-card::before{display:none!important}
 </style>
-</body>
+<style>html{scroll-behavior:smooth}.lead a.to-universes{text-decoration:none;box-sizing:border-box}</style></body>
 </html>

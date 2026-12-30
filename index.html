@@ -515,6 +515,9 @@ function matches(text,query){
 const hay=norm(text),words=hay.split(' ');
 return norm(query).split(' ').every(q=>hay.includes(q)||(q.length>3&&words.some(w=>near(w,q))));
 }
+const coinsOf=p=>{if(isFixed(p))return -2;
+const t=String(p.cost??'').toLowerCase().replace(/\s/g,'').replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.'),m=t.match(/(\d+(?:\.\d+)?)([kк]*)/);
+return m?m[1]*1000**m[2].length:-1};
 function render(){
 if(!loaded){$('characterList').innerHTML='<div class="empty">Данные не загружены.</div>';return}
 if(selected&&!data.universes.some(u=>u.id===selected))selected=null;
@@ -528,7 +531,7 @@ const q=$('search').value.trim().toLowerCase(),status=$('fStatus').value;
 const shown=data.people.filter(p=>
 (!selected||String(p.universe_id)===selected)&&
 (!status||(status==='fixed')===isFixed(p))&&
-matches([p.name,universeOf(p)?.name,p.org,p.role,p.grade].join(' '),q));
+matches([p.name,universeOf(p)?.name,p.org,p.role,p.grade].join(' '),q)).sort((a,b)=>coinsOf(b)-coinsOf(a));
 $('characterList').className='list'+(view==='cards'?' cards':'');
 $('characterList').innerHTML=shown.map(p=>`
 <button type="button" class="entry${isFixed(p)?' fix':''}" data-person="${esc(p.id)}">

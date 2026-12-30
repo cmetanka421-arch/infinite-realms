@@ -1174,6 +1174,9 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 #sbar.on{opacity:1;pointer-events:auto}
 #sbar i{position:absolute;left:3px;width:8px;border-radius:4px;background:#d9f6ffaa;cursor:grab;touch-action:none}
 }
+#fsBtn{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 20px);margin:0}
+@media(min-width:901px){.ir-player,.ir-drawer{right:max(var(--hd-side),52px)}}
+@media(max-width:900px){#fsBtn{top:auto;bottom:6px;right:4px;width:28px;height:28px}}
 </style>
 <div id="sbar" aria-hidden="true"><i></i></div>
 <script>(()=>{

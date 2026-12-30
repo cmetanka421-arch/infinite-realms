@@ -332,6 +332,7 @@ sea.style.transform=`translate3d(0,${-Math.min(y*.85,h*1.05)}px,0)`;deep.style.o
 const ask=()=>{if(!wait){wait=true;requestAnimationFrame(dive)}};
 addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);dive();})();</script>
 <div class="ir-player" role="group" aria-label="Саундтрек сайта">
+ <button type="button" class="ir-expand" aria-label="Развернуть плеер"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.8-1.8L11.600 12l5.200-5.200z"/></svg></button>
  <button type="button" class="ir-play" aria-pressed="false" aria-label="Включить музыку"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg></button>
  <span class="ir-info"><span class="ir-state" aria-live="polite">SOUNDTRACK OFF</span><span class="ir-title">Monochromatic Lament</span></span>
  <span class="ir-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -801,6 +802,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a),id='rip'+ ++ripId,bend=!!window.chrome,e=
 e.style.cssText=`position:fixed;left:${x-R}px;top:${y-R}px;width:${D}px;height:${D}px;pointer-events:none;z-index:99;-webkit-mask-size:100% 100%;mask-size:100% 100%`;
 if(bend){document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:fixed"><filter id="${id}" x="0" y="0" width="${D}" height="${D}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage width="${D}" height="${D}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${Math.round((o.power||28)*rnd(.85,1.15))}" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`);
 svg=document.body.lastElementChild;img=svg.querySelector('feImage')}
+const hh=document.querySelector('header.cover1>.nav').offsetHeight;e.style.clipPath=`inset(${Math.max(0,hh-(y-R))}px 0 0 0)`;
 document.body.append(e);
 // форма каждый раз своя: набор волн по кругу, вытянутость, поворот, иногда второй гребень
 const H=Array.from({length:2+Math.floor(rnd(0,3))},()=>{const n=Math.floor(rnd(1,6));return{n,a:rnd(.04,.2)/Math.sqrt(n),f:rnd(0,6.283),v:rnd(-1.6,1.6)}});
@@ -827,12 +829,14 @@ window.ripple=ripple;
 // раз в минуту — большой пузырь 7 см: лопается по нажатию или сам, поднявшись к верху
 function giant(){if(document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches||document.getElementById('giant'))return;
 const d=Math.round(7*96/2.54),b=document.createElement('div');b.id='giant';
-b.style.cssText=`position:fixed;left:${Math.random()*Math.max(0,innerWidth-d)}px;top:100vh;width:${d}px;height:${d}px;border-radius:50%;z-index:98;cursor:pointer;border:2px solid #d9f6ff88;background:radial-gradient(circle at 32% 28%,#fff9 0 5%,#bfeaf522 14%,transparent 58%,#bfeaf544)`;
+b.style.cssText=`position:fixed;left:${Math.random()*Math.max(0,innerWidth-d)}px;top:100vh;width:${d}px;height:${d}px;border-radius:50%;z-index:-1;pointer-events:none;border:2px solid #d9f6ff88;background:radial-gradient(circle at 32% 28%,#fff9 0 5%,#bfeaf522 14%,transparent 58%,#bfeaf544)`;
 document.body.append(b);
-const a=b.animate([{transform:'translate(0,0)'},{transform:'translate(30px,-35vh)'},{transform:`translate(-20px,calc(-75vh - ${d/2}px))`}],{duration:16000,easing:'linear',fill:'forwards'});
-const burst=sound_=>{if(!b.isConnected)return;const r=b.getBoundingClientRect();b.remove();
-ripple(r.left+d/2,r.top+d/2,{d:Math.max(innerWidth*.5,innerHeight*.7),power:60,dur:2600});if(sound_)plop()};
-b.onclick=e=>{e.stopPropagation();burst(true)};a.onfinish=()=>burst(false)}
+const a=b.animate([{transform:'translate(0,0)'},{transform:'translate(30px,-35vh)'},{transform:`translate(-20px,calc(-100vh - ${d}px))`}],{duration:16000,easing:'linear',fill:'forwards'});
+a.onfinish=()=>b.remove();
+(function clip(){if(!b.isConnected)return;b.style.clipPath=`inset(${Math.max(0,surface()-b.getBoundingClientRect().top)}px 0 0 0)`;requestAnimationFrame(clip)})()}
+function surface(){const r=pond.getBoundingClientRect();return r.bottom-r.height*.15}
+function giantAt(x,y){const b=document.getElementById('giant');if(!b||y<surface())return null;
+const r=b.getBoundingClientRect();return Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<r.width/2?b:null}
 setInterval(giant,60000);
 function catAt(x,y){const r=pond.getBoundingClientRect(),m=matchMedia('(max-width:760px)').matches;
 const h=m?r.height*.82:Math.max(r.width,r.height*3.04)*354/860,w=h*860/354,k=w/860;
@@ -845,7 +849,8 @@ return null}
 function bubbleAt(x,y){if(+getComputedStyle(deep).opacity<.1)return null;
 return[...deep.children].find(b=>{const r=b.getBoundingClientRect();
 return r.width&&b.style.visibility!=='hidden'&&Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<r.width/2+14})}
-addEventListener('click',e=>{if(busy(e.target))return;const x=e.clientX,y=e.clientY,b=bubbleAt(x,y);
+addEventListener('click',e=>{if(busy(e.target))return;const x=e.clientX,y=e.clientY,big=giantAt(x,y),b=bubbleAt(x,y);
+if(big){const r=big.getBoundingClientRect();big.remove();ripple(r.left+r.width/2,r.top+r.height/2,{d:Math.max(innerWidth*.5,innerHeight*.7),power:60,dur:2600});plop();return}
 if(b){const r=b.getBoundingClientRect();b.style.visibility='hidden';
 b.addEventListener('animationiteration',()=>b.style.visibility='',{once:true});
 ripple(r.left+r.width/2,r.top+r.height/2,b.offsetWidth>=17?{size:2,power:40,dur:1900}:{});plop();return}
@@ -882,7 +887,7 @@ setTimeout(()=>{wall.textContent='HFHFHFFHFHFH. НАЕБАЛ ВАСЮ.';
 wall.style.alignItems='center';wall.style.textAlign='center';wall.style.fontSize='clamp(24px,5vw,56px)'},2000);
 setTimeout(()=>{wall.remove();say.remove();fuck.remove();fly.cancel();
 document.body.style.transformOrigin='';document.documentElement.style.overflow='';gone=false},4500)}},2450)}
-addEventListener('mousemove',e=>{document.documentElement.style.cursor=!busy(e.target)&&(bubbleAt(e.clientX,e.clientY)||catAt(e.clientX,e.clientY))?'pointer':''});
+addEventListener('mousemove',e=>{document.documentElement.style.cursor=!busy(e.target)&&(giantAt(e.clientX,e.clientY)||bubbleAt(e.clientX,e.clientY)||catAt(e.clientX,e.clientY))?'pointer':''});
 })();</script>
 <style>#universeGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:40px 30px;padding:18px 0 30px}
 #universeGrid .u-card{--rx:0deg;--ry:0deg;--mx:50%;--my:30%;position:relative;isolation:isolate;overflow:hidden;padding:12px 12px 0;text-align:center;border:1px solid #2ee6d055;border-radius:6px;background:linear-gradient(#08201fe8,#070b10f2);transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .18s ease-out,box-shadow .3s,border-color .3s;animation:uFloat 6s ease-in-out infinite}
@@ -973,7 +978,7 @@ function open(o){drawer.hidden=!o;more.setAttribute('aria-expanded',o)}
 more.onclick=()=>open(drawer.hidden);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden){open(false);more.focus()}});
 addEventListener('pointerdown',e=>{if(!drawer.hidden&&!drawer.contains(e.target)&&!bar.contains(e.target))open(false)});
-const mini=()=>bar.classList.toggle('ir-mini',scrollY>90);addEventListener('scroll',mini,{passive:true});mini();
+let openedAt=null;const mini=()=>{if(openedAt!==null&&Math.abs(scrollY-openedAt)>150)openedAt=null;bar.classList.toggle('ir-mini',scrollY>90&&openedAt===null)};bar.querySelector('.ir-expand').onclick=()=>{openedAt=scrollY;mini()};addEventListener('scroll',mini,{passive:true});mini();
 const title=bar.querySelector('.ir-title');
 title.title='Двойное нажатие — повтор трека';
 const repeatToggle=()=>{const on=S.toggleRepeat();bar.classList.toggle('ir-repeat',on);title.title=on?'Повтор включён':'Двойное нажатие — повтор трека'};
@@ -1144,5 +1149,13 @@ header.cover1>.nav{min-height:calc(114px + env(safe-area-inset-top,0px));padding
 @media(max-width:520px){.nav .logo{font-size:11px;letter-spacing:.16em}.nav a:not(.logo){font-size:10px;letter-spacing:.1em}.nav>span{gap:12px}}
 .nav a{text-shadow:0 1px 6px #000c}@media(prefers-reduced-motion:reduce){.nav::before{transition:none}}</style>
 <script>(()=>{const n=document.querySelector('header.cover1>.nav'),f=()=>n.classList.toggle('nav-solid',scrollY>8);addEventListener('scroll',f,{passive:true});f()})();</script>
+<style>/* плеер, меню, непрозрачные плашки */
+.ir-player .ir-expand{display:none;width:24px;color:var(--soft)}
+.ir-player.ir-mini .ir-expand{display:grid}
+.nav a:hover{color:var(--txt)}
+.nav>span a,.nav>span a.nav-on{display:inline-block;text-decoration:none;transition:transform .2s}
+.nav>span a:hover,.nav>span a:focus-visible{transform:scale(1.18);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:8px;text-decoration-color:var(--pink)}
+main{--panel:#041825;--panel2:#0b2c3c}
+main input,main select,main .toolbar button,main .u-card,main .entry,main .status{background-color:#041825}</style>
 </body>
 </html>
